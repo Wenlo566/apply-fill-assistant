@@ -1,0 +1,13 @@
+# 真实个人数据，绝对不要提交
+config.json
+resume.json
+截图/
+浏览器数据/
+运行时/
+填充报告_*.txt
+
+# 运行缓存与临时文件
+__pycache__/
+*.pyc
+_tmp_view/
+*.log

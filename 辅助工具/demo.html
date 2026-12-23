@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>网申表示例（仅用于本地测试）</title>
+<style>
+  body { font-family: "Microsoft YaHei", sans-serif; max-width: 720px; margin: 30px auto; color: #222; }
+  h1 { font-size: 20px; }
+  fieldset { border: 1px solid #ccc; border-radius: 8px; margin-bottom: 18px; padding: 14px 18px; }
+  legend { font-weight: bold; padding: 0 6px; }
+  label { display: inline-block; min-width: 120px; margin: 8px 0; }
+  input, select, textarea { padding: 6px 8px; min-width: 220px; border: 1px solid #bbb; border-radius: 4px; }
+  textarea { width: 100%; min-height: 70px; }
+  .tip { background: #fff7e6; padding: 10px 14px; border-radius: 6px; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>网申信息表（演示页面）</h1>
+<div class="tip">这是一个本地演示表单，用来测试脚本。所有内容都是虚构的，不会上传。</div>
+
+<fieldset>
+  <legend>基本信息</legend>
+  <div><label for="name">姓名</label><input id="name" name="姓名" type="text"></div>
+  <div><label for="gender">性别</label>
+    <select id="gender" name="性别">
+      <option value="">请选择</option><option value="男">男</option><option value="女">女</option>
+    </select>
+  </div>
+  <div><label for="phone">手机号码</label><input id="phone" type="tel" placeholder="请输入手机号"></div>
+  <div><label for="email">电子邮箱</label><input id="email" type="email" placeholder="Email"></div>
+  <div><label for="birth">出生日期</label><input id="birth" type="date"></div>
+  <div><label for="nation">民族</label><input id="nation" type="text"></div>
+  <div><label for="native">籍贯</label><input id="native" type="text"></div>
+</fieldset>
+
+<fieldset>
+  <legend>教育经历</legend>
+  <div><label for="school">毕业院校</label><input id="school" type="text"></div>
+  <div><label for="degree">学历</label>
+    <select id="degree"><option value="">请选择</option><option>大专</option><option>本科</option><option>硕士</option></select>
+  </div>
+  <div><label for="major">专业</label><input id="major" type="text"></div>
+  <div><label for="grad">毕业时间</label><input id="grad" type="month"></div>
+</fieldset>
+
+<fieldset>
+  <legend>求职意向</legend>
+  <div><label for="job">意向岗位</label><input id="job" type="text"></div>
+  <div><label for="city">期望工作城市</label><input id="city" type="text"></div>
+  <div><label for="eval">自我评价</label><textarea id="eval" placeholder="请填写自我评价"></textarea></div>
+</fieldset>
+
+<fieldset>
+  <legend>敏感信息（脚本会跳过，请自己填）</legend>
+  <div><label for="idcard">身份证号</label><input id="idcard" type="text"></div>
+  <div><label for="pwd">登录密码</label><input id="pwd" type="password"></div>
+  <div><label for="code">验证码</label><input id="code" type="text"></div>
+</fieldset>
+
+<button type="button">提交申请（演示，不会真的提交）</button>
+</body>
+</html>

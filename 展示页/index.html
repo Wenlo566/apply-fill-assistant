@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>网申填报助手 · 把重复的网申填写，交给本地小助手</title>
+<meta name="description" content="一个只在自己电脑上运行的校招网申填写助手：规则映射 + AI 判定 + 人工确认，只填不提交。本页人物与数据均为虚构演示。">
+<meta name="theme-color" content="#f6f4ee">
+<!-- 浏览统计（发布到线上后生效，不改动页面内容） -->
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<style>
+/* ========== tokens ========== */
+:root{
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei UI","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STZhongsong","SimSun",Georgia,serif;
+  --mono:"JetBrains Mono","Cascadia Mono","SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  --paper:#f6f4ee; --paper2:#efebe1; --card:#fffdf9;
+  --ink:#17201b; --ink2:#3b4842; --muted:#6c7871;
+  --line:#e4dfd3; --line2:#d6d0c1;
+  --green:#1c6b53; --green-d:#0f4636; --green-soft:#e6f0ea;
+  --amber:#c0672f; --amber-soft:#fbede0;
+  --blue:#3d5f9e; --blue-soft:#e8eef8;
+  --night:#13201a; --night2:#1b2b24; --night-line:#284137; --night-tx:#dcebe3; --night-dim:#7f9b8d;
+  --wrap:1120px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.65;overflow-x:hidden;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+::selection{background:var(--green-soft);color:var(--green-d)}
+a{color:inherit}
+.wrap{width:min(var(--wrap),calc(100% - 48px));margin:0 auto}
+.mono{font-family:var(--mono)}
+
+/* ========== nav ========== */
+.nav{position:sticky;top:0;z-index:60;background:rgba(246,244,238,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid transparent;transition:border-color .3s, background .3s}
+.nav.scrolled{border-bottom-color:var(--line);background:rgba(246,244,238,.92)}
+.nav-in{display:flex;align-items:center;gap:28px;height:64px}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:15px;letter-spacing:.02em;white-space:nowrap}
+.brand-mark{width:28px;height:28px;border-radius:8px;background:var(--ink);color:#f4efe2;display:inline-flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:15px;font-weight:600;letter-spacing:0}
+.brand-en{font-family:Georgia,var(--serif);font-style:italic;font-weight:400;color:var(--muted);font-size:13px;letter-spacing:.02em}
+.nav-links{display:flex;align-items:center;gap:26px;margin-left:auto}
+.nav-links a{text-decoration:none;font-size:13.5px;color:var(--ink2);position:relative;padding:4px 0;transition:color .25s}
+.nav-links a::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:1.5px;background:var(--green);transform:scaleX(0);transform-origin:left;transition:transform .3s cubic-bezier(.2,.7,.2,1)}
+.nav-links a:hover{color:var(--green-d)}
+.nav-links a:hover::after{transform:scaleX(1)}
+
+/* ========== buttons ========== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 22px;border-radius:999px;font-size:14.5px;font-weight:600;line-height:1.3;letter-spacing:.01em;text-decoration:none;cursor:pointer;border:1px solid transparent;transition:transform .25s, background .25s, box-shadow .25s, border-color .25s;white-space:nowrap;font-family:var(--sans)}
+.btn .arr{font-family:Georgia,serif;font-style:normal;transition:transform .25s}
+.btn:hover .arr{transform:translateY(2px)}
+.btn-dark{background:var(--ink);color:#f5f1e6}
+.btn-dark:hover{background:var(--green-d);transform:translateY(-1px);box-shadow:0 14px 26px -16px rgba(15,70,54,.65)}
+.btn-ghost{border-color:var(--line2);color:var(--ink);background:rgba(255,255,255,.45)}
+.btn-ghost:hover{background:#fff;border-color:var(--ink);transform:translateY(-1px)}
+.btn-sm{padding:8px 16px;font-size:13px}
+
+/* ========== hero ========== */
+.hero{position:relative;padding:76px 0 92px;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:
+  radial-gradient(760px 460px at 10% -12%, rgba(28,107,83,.14), transparent 64%),
+  radial-gradient(620px 380px at 98% 4%, rgba(192,103,47,.11), transparent 64%);
+  pointer-events:none}
+.hero::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(23,32,27,.1) 1px, transparent 1.3px);background-size:24px 24px;opacity:.5;pointer-events:none;
+  -webkit-mask-image:linear-gradient(to bottom, rgba(0,0,0,.72), transparent 68%);
+  mask-image:linear-gradient(to bottom, rgba(0,0,0,.72), transparent 68%)}
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:48px;align-items:center}
+.eyebrow{font:600 12px/1.4 var(--mono);letter-spacing:.16em;color:var(--green);display:inline-flex;align-items:center;gap:10px;margin:0 0 26px;text-transform:uppercase}
+.eyebrow .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(28,107,83,.15);animation:pulse 2.4s ease-in-out infinite;flex:none}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 3px rgba(28,107,83,.16)}50%{box-shadow:0 0 0 7px rgba(28,107,83,.04)}}
+h1{font-family:var(--serif);font-weight:600;font-size:clamp(29px,3.9vw,50px);line-height:1.22;letter-spacing:.005em;margin:0 0 26px;text-wrap:balance}
+h1 em{font-style:italic;font-family:Georgia,var(--serif);font-weight:500;color:var(--green);font-size:1.1em;margin:0 .04em;line-height:1}
+.lead{font-size:16.5px;line-height:1.8;color:var(--ink2);max-width:35em;margin:0 0 34px}
+.lead strong{color:var(--ink);font-weight:700;border-bottom:2px solid var(--amber);padding-bottom:1px}
+.hero-cta{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.hero-meta{display:flex;gap:38px;margin:44px 0 0;padding:24px 0 0;border-top:1px solid var(--line);max-width:520px}
+.hero-meta div{margin:0}
+.hero-meta dt{font-family:var(--serif);font-weight:600;font-size:27px;line-height:1.15;letter-spacing:-.01em;color:var(--ink)}
+.hero-meta dd{margin:4px 0 0;font-size:12.5px;color:var(--muted);letter-spacing:.02em}
+.hero-card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px 24px 20px;box-shadow:0 36px 70px -46px rgba(23,32,27,.42), inset 0 1px 0 rgba(255,255,255,.85);position:relative}
+.hero-card::before{content:"";position:absolute;inset:8px -8px -8px 8px;border:1px solid var(--line);border-radius:22px;z-index:-1;opacity:.55}
+.hc-top{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--muted);letter-spacing:.04em;margin-bottom:10px}
+.hc-badge{font:600 10.5px/1 var(--mono);color:var(--green);background:var(--green-soft);padding:5px 9px;border-radius:999px;letter-spacing:.08em}
+.ring-wrap{position:relative;width:170px;height:170px;margin:8px auto 14px}
+.ring-wrap svg{width:100%;height:100%;display:block;transform:rotate(-90deg)}
+.ring-bg{fill:none;stroke:var(--paper2);stroke-width:9}
+.ring-fg{fill:none;stroke:var(--green);stroke-width:9;stroke-linecap:round;transition:stroke-dashoffset 1.9s cubic-bezier(.2,.75,.2,1)}
+.ring-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:47px;font-weight:600;letter-spacing:-.02em;color:var(--ink);line-height:1}
+.ring-num i{font-size:18px;font-style:normal;color:var(--muted);margin:8px 0 0 3px;font-family:var(--sans);font-weight:500}
+.hc-cap{font-size:12.5px;color:var(--ink2);line-height:1.75;margin:0 0 14px;text-align:center}
+.hc-cap b{color:var(--ink);font-weight:700}
+.hc-list{list-style:none;margin:0;padding:4px 0 0;border-top:1px dashed var(--line2)}
+.hc-list li{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line);font-size:12.5px;color:var(--muted)}
+.hc-list li:last-child{border-bottom:0;padding-bottom:2px}
+.hc-list b{color:var(--ink);font:600 12px var(--mono)}
+
+/* ========== sections ========== */
+.section{padding:98px 0;position:relative;scroll-margin-top:64px}
+.section + .section{border-top:1px solid var(--line)}
+.sec-head{max-width:760px;margin-bottom:44px}
+.sec-no{font:600 12px/1 var(--mono);color:var(--green);letter-spacing:.16em;display:inline-block;margin-bottom:18px}
+.sec-head h2{font-family:var(--serif);font-weight:600;font-size:clamp(28px,3.3vw,42px);line-height:1.28;letter-spacing:.005em;margin:0 0 16px}
+.sec-head h2 .en{font-family:Georgia,var(--serif);font-style:italic;font-weight:400;color:var(--muted);font-size:.58em;letter-spacing:.01em;margin-left:12px;white-space:nowrap}
+.sec-head p{color:var(--ink2);font-size:15.5px;line-height:1.8;margin:0;max-width:42em}
+
+/* ========== demo ========== */
+.demo-shell{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:20px;align-items:start}
+.browser{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 44px 80px -58px rgba(23,32,27,.42);display:flex;flex-direction:column;min-width:0}
+.browser-bar{display:flex;align-items:center;gap:6px;padding:11px 16px;background:#f1eee5;border-bottom:1px solid var(--line);flex:none}
+.b-dot{width:9px;height:9px;border-radius:50%;background:#d3ccbb;flex:none}
+.b-dot:nth-child(1){background:#e2b6a1}.b-dot:nth-child(2){background:#e5d2a0}.b-dot:nth-child(3){background:#b7d2c1}
+.b-url{flex:1;min-width:0;margin-left:10px;background:#fffdf9;border:1px solid var(--line);border-radius:8px;font:500 11.5px/1.3 var(--mono);color:var(--muted);padding:6px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b-tag{font-size:10.5px;color:var(--amber);background:var(--amber-soft);padding:4px 8px;border-radius:6px;white-space:nowrap;flex:none;font-weight:600}
+.form-head{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:15px 22px 13px;border-bottom:1px dashed var(--line);flex:none}
+.form-head strong{display:block;font-size:14.5px;font-weight:700;letter-spacing:.01em}
+.form-sub{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+.mini-prog{min-width:136px;text-align:right;flex:none}
+.mini-prog span{font-size:11.5px;color:var(--muted)}
+.mini-prog b{font:600 12.5px var(--mono);color:var(--green)}
+.bar{height:5px;border-radius:99px;background:var(--paper2);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:24%;background:linear-gradient(90deg,#2f8a6d,#1c6b53);border-radius:99px;transition:width .75s cubic-bezier(.2,.7,.2,1)}
+.mock-form{position:relative;max-height:588px;overflow-y:auto;padding:6px 22px 18px;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.mock-form::-webkit-scrollbar{width:7px}
+.mock-form::-webkit-scrollbar-thumb{background:var(--line2);border-radius:99px}
+.fg{padding-top:14px}
+.fg-t{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:12.5px;font-weight:700;letter-spacing:.02em;color:var(--ink);line-height:1.4}
+.fg-t::before{content:"";width:3px;height:12px;border-radius:2px;background:var(--green);flex:none}
+.fg-s{font-weight:400;color:var(--muted);font-size:11px;letter-spacing:0}
+.f-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.f{min-width:0}
+.f.wide{grid-column:1 / -1}
+.f-label{font-size:11.5px;color:var(--ink2);margin-bottom:4px;display:flex;align-items:center;gap:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .25s}
+.star{color:#c9512f;font-style:normal;font-family:Georgia,serif;font-size:12px;line-height:1}
+.f-ctrl{min-height:34px;border:1px solid var(--line);border-radius:9px;background:#fff;display:flex;align-items:center;gap:6px;padding:6px 10px;font-size:12.5px;line-height:1.4;color:var(--ink);position:relative;transition:border-color .25s, background .25s, box-shadow .25s;white-space:nowrap;overflow:hidden}
+.f-ph{color:#a8a294;font-size:12px}
+.f-ctrl .v{overflow:hidden;text-overflow:ellipsis;font-weight:500;min-width:0}
+.f-ctrl .chev{margin-left:auto;flex:none;width:6px;height:6px;border-right:1.5px solid #9a9485;border-bottom:1.5px solid #9a9485;transform:rotate(45deg) translateY(-2px)}
+.f-ctrl .cal{margin-left:auto;flex:none;width:11px;height:11px;border:1.5px solid #a19b8c;border-radius:3px;position:relative}
+.f-ctrl .cal::before{content:"";position:absolute;left:1px;right:1px;top:2.5px;height:1.5px;background:#a19b8c}
+.f.filling .f-ctrl{border-color:var(--green);background:var(--green-soft);box-shadow:0 0 0 3px rgba(28,107,83,.14)}
+.f.filling .f-label{color:var(--green);font-weight:600}
+.f.done .f-ctrl{border-color:#cfdcd4;background:#fbfdfb}
+.f.by-ai.done .f-ctrl{border-color:#ead3bd;background:#fffaf4}
+.f.by-manual.done .f-ctrl{border-color:#e6cfb8;background:#fff9f2}
+.f.flash-ai .f-ctrl{box-shadow:0 0 0 3px rgba(192,103,47,.16);border-color:var(--amber)}
+.f.pop .f-ctrl{animation:pop .34s ease}
+@keyframes pop{0%{transform:scale(1)}38%{transform:scale(1.025)}100%{transform:scale(1)}}
+.f.skip .f-ctrl{border-style:dashed;border-color:#d9b28e;background:repeating-linear-gradient(-45deg,#fffaf4,#fffaf4 6px,#fcf1e6 6px,#fcf1e6 12px)}
+.f-skip{color:#b0692f;font-size:11px;font-weight:500}
+.rec{position:relative;border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px;margin-bottom:10px;background:#fcfbf7}
+.rec.pending{display:none}
+.rec.enter{animation:recIn .45s ease}
+.rec-h{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.3}
+.rec-h span{font:600 10px var(--mono);color:var(--green);background:var(--green-soft);padding:3px 6px;border-radius:5px;letter-spacing:.04em}
+.rec-h b{color:var(--ink2);font-weight:600;font-size:11.5px;letter-spacing:.02em}
+.rec-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px}
+@keyframes recIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.addbtn{margin-top:2px;width:100%;padding:9px 10px;border:1px dashed var(--line2);border-radius:10px;background:transparent;color:var(--muted);font:500 12px var(--sans);cursor:default;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .25s;font-family:var(--sans)}
+.addbtn span{font-size:14px;line-height:1;font-weight:400}
+.addbtn.clicked{border-color:var(--green);color:var(--green);background:var(--green-soft);transform:scale(.985)}
+.form-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 22px;border-top:1px solid var(--line);background:#faf8f2;flex:none}
+.agree{font-size:10.5px;color:var(--muted);display:flex;align-items:center;gap:6px;min-width:0;line-height:1.4}
+.agree i{width:12px;height:12px;border:1.5px solid #aaa393;border-radius:3px;flex:none;position:relative;background:#fff}
+.agree i::after{content:"";position:absolute;left:2.4px;top:-.5px;width:4px;height:8px;border-right:1.6px solid var(--green);border-bottom:1.6px solid var(--green);transform:rotate(40deg)}
+.form-btns{display:flex;align-items:center;gap:8px;flex:none}
+.btn-mock{font-size:12px;font-weight:600;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;gap:4px;line-height:1.2;cursor:default;position:relative;font-family:var(--sans)}
+.btn-save{background:var(--green);color:#fff;padding:8px 15px;transition:transform .2s}
+.btn-save.clicked{animation:savePulse .65s ease}
+.btn-submit{border:1px dashed #cfc8b8;color:#a59f90;background:transparent;flex-direction:column;gap:0;padding:4px 10px;font-weight:600;font-size:11.5px}
+.btn-submit em{font-style:normal;font-size:9px;letter-spacing:.02em;font-weight:400;margin-top:1px}
+@keyframes savePulse{0%{box-shadow:0 0 0 0 rgba(28,107,83,.5)}100%{box-shadow:0 0 0 14px rgba(28,107,83,0)}}
+
+.console{background:var(--night);color:var(--night-tx);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;position:sticky;top:84px;box-shadow:0 44px 80px -54px rgba(13,28,22,.72);min-width:0}
+.c-bar{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-bottom:1px solid var(--night-line);background:rgba(255,255,255,.025);flex:none}
+.c-title{font:600 11.5px var(--mono);letter-spacing:.06em;color:#a9c3b7}
+.c-live{font:600 10.5px var(--mono);color:#7fd3b4;display:inline-flex;align-items:center;gap:7px;letter-spacing:.06em}
+.c-live i{width:6px;height:6px;border-radius:50%;background:#7fd3b4;box-shadow:0 0 0 3px rgba(127,211,180,.18);animation:pulse 2s infinite;flex:none}
+.c-body{height:452px;max-height:452px;overflow-y:auto;padding:14px 16px 16px;font:500 12px/1.72 var(--mono);scrollbar-width:thin;scrollbar-color:#2c463b transparent}
+.c-body::-webkit-scrollbar{width:7px}
+.c-body::-webkit-scrollbar-thumb{background:#2c463b;border-radius:99px}
+.log-line{display:flex;gap:8px;align-items:baseline;padding:3px 0;animation:lineIn .3s ease}
+@keyframes lineIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.log-line .t{color:#5d7a6b;flex:none;font-size:11px;letter-spacing:-.02em}
+.log-line .tag{flex:none;font-size:10px;padding:1px 5px;border-radius:4px;letter-spacing:.03em;border:1px solid transparent;line-height:1.55;background:transparent}
+.log-line .msg{min-width:0;word-break:break-word}
+.log-line .msg b{color:#fff;font-weight:600}
+.t-sys .tag{color:#93a99d;border-color:#31503f}
+.t-rule .tag{color:#7fd3b4;border-color:#2f5b49;background:rgba(127,211,180,.07)}
+.t-ai .tag{color:#f0b27a;border-color:#6a4a2c;background:rgba(240,178,122,.07)}
+.t-ai .msg{color:#f3dcc5}
+.t-human .tag,.t-ask .tag{color:#a9bdea;border-color:#3b4d75;background:rgba(169,189,234,.07)}
+.t-ask .msg .q{color:#a9bdea}
+.t-ask .ans{color:#fff;font-weight:600}
+.t-ask .ans.dim{color:#8fa79a;font-weight:400}
+.t-save .tag{color:#e7d488;border-color:#5d5326;background:rgba(231,212,136,.07)}
+.t-ok .tag{color:#a6e3c4;border-color:#2f5b49;background:rgba(127,211,180,.1)}
+.t-ok .msg{color:#d5efe2}
+.c-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 16px;border-top:1px solid var(--night-line);background:rgba(0,0,0,.14);flex:none}
+.c-btn{appearance:none;border:1px solid #35533f;background:rgba(255,255,255,.03);color:#cfe3d8;font:600 11.5px var(--sans);padding:7px 12px;border-radius:8px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.c-btn:hover{background:rgba(127,211,180,.12);border-color:#4d7a62}
+.c-foot > span{font-size:10.5px;color:#6f8b7d;text-align:right;line-height:1.4}
+.demo-note{margin:18px 2px 0;font-size:12.5px;color:var(--muted);line-height:1.75;max-width:780px}
+
+/* ========== band ========== */
+.band{background:var(--ink);color:#f3efe4;padding:54px 0;position:relative;overflow:hidden}
+.band::before{content:"";position:absolute;inset:0;background:radial-gradient(700px 300px at 85% 0%, rgba(127,211,180,.12), transparent 65%),radial-gradient(500px 260px at 0% 100%, rgba(192,103,47,.12), transparent 65%);pointer-events:none}
+.band-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;position:relative}
+.band b{font-family:var(--serif);font-size:clamp(30px,3.6vw,46px);font-weight:600;display:block;line-height:1.12;letter-spacing:-.01em;color:#f6f2e7}
+.band b em{font-style:italic;font-family:Georgia,serif;color:#8fc9ae;font-weight:500;font-size:.8em;margin-left:2px}
+.band span{font-size:12.5px;color:#9aada1;display:block;margin-top:9px;line-height:1.65}
+.band-note{position:relative;margin:30px 0 0;padding-top:16px;border-top:1px solid rgba(255,255,255,.1);font-size:11.5px;color:#7e9488;line-height:1.7}
+
+/* ========== platforms ========== */
+.plat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.plat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 22px 20px;display:flex;flex-direction:column;transition:transform .3s, box-shadow .3s, border-color .3s}
+.plat:hover{transform:translateY(-3px);border-color:var(--line2);box-shadow:0 26px 42px -32px rgba(23,32,27,.38)}
+.plat-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:8px}
+.plat-no{font:600 11.5px var(--mono);color:var(--muted);letter-spacing:.08em}
+.plat-tag{font:600 10.5px/1 var(--sans);padding:5px 9px;border-radius:6px;letter-spacing:.03em;white-space:nowrap}
+.tag-ded{color:var(--green);background:var(--green-soft)}
+.tag-unv{color:var(--amber);background:var(--amber-soft)}
+.tag-mix{color:var(--blue);background:var(--blue-soft)}
+.plat h3{font-family:var(--serif);font-size:19px;margin:0 0 9px;font-weight:600;letter-spacing:.01em;line-height:1.35}
+.plat p{margin:0 0 16px;font-size:13.5px;color:var(--ink2);line-height:1.78;flex:1}
+.chips{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0}
+.chips li{font-size:11px;color:var(--muted);border:1px solid var(--line);background:#faf8f3;border-radius:999px;padding:3px 9px;line-height:1.5;white-space:nowrap}
+.plat-note{margin-top:22px;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:10px;line-height:1.6}
+.plat-note::before{content:"";width:22px;height:1px;background:var(--line2);flex:none}
+
+/* ========== how ========== */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);margin-top:8px;border-top:1px solid var(--line2)}
+.step{padding:28px 24px 6px 0;position:relative}
+.step::before{content:"";position:absolute;top:-4px;left:0;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px var(--paper)}
+.step + .step{padding-left:24px;border-left:1px solid var(--line)}
+.step-no{font:600 12px var(--mono);color:var(--green);letter-spacing:.14em;display:block;margin-bottom:12px}
+.step h3{font-family:var(--serif);font-size:20px;font-weight:600;margin:0 0 10px;letter-spacing:.01em}
+.step p{font-size:13.5px;color:var(--ink2);line-height:1.82;margin:0}
+.step .ex{display:block;margin-top:14px;font:500 11.5px/1.65 var(--mono);color:var(--muted);background:#fbfaf5;border:1px solid var(--line);border-radius:8px;padding:8px 10px;word-break:break-word}
+
+/* ========== safety ========== */
+.safe-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:60px;align-items:start}
+.safe-left{position:sticky;top:96px}
+.safe-left h2{font-family:var(--serif);font-weight:600;font-size:clamp(28px,3.2vw,40px);line-height:1.28;margin:0 0 18px}
+.safe-left p{font-size:15px;color:var(--ink2);line-height:1.85;margin:0 0 20px;max-width:24em}
+.safe-quote{font-family:var(--serif);font-style:italic;font-size:16px;color:var(--green-d);border-left:2px solid var(--green);padding-left:14px;line-height:1.8;margin:26px 0 0}
+.rules{list-style:none;margin:0;padding:0}
+.rules li{display:grid;grid-template-columns:36px 1fr;gap:14px;padding:19px 0;border-top:1px solid var(--line)}
+.rules li:last-child{border-bottom:1px solid var(--line)}
+.rules .rn{font:600 12px var(--mono);color:var(--green);padding-top:4px;letter-spacing:.06em}
+.rules h3{font-size:15.5px;margin:0 0 4px;font-weight:700;letter-spacing:.01em}
+.rules p{margin:0;font-size:13.5px;color:var(--ink2);line-height:1.8}
+.honest{margin-top:24px;background:var(--amber-soft);border:1px solid #efd9c3;border-radius:14px;padding:16px 18px;font-size:13px;color:#7a4b26;line-height:1.8}
+.honest b{display:block;margin-bottom:4px;color:#8a4a1e;font-size:12px;letter-spacing:.08em;font-family:var(--mono);font-weight:600}
+
+/* ========== start / download ========== */
+.start-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:22px}
+.scard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 22px 20px}
+.scard .n{font:600 12px var(--mono);color:var(--green);letter-spacing:.12em;display:block;margin-bottom:12px}
+.scard h3{font-family:var(--serif);font-size:19px;margin:0 0 8px;font-weight:600;letter-spacing:.01em}
+.scard p{margin:0;font-size:13.5px;color:var(--ink2);line-height:1.82}
+.dl{display:flex;align-items:center;justify-content:space-between;gap:24px;background:linear-gradient(118deg,#fffdf9 0%,#f2f6f1 100%);border:1px solid var(--line);border-radius:20px;padding:25px 26px;flex-wrap:wrap}
+.dl-l{min-width:0;flex:1 1 360px}
+.dl-l b{font-family:var(--serif);font-size:20px;font-weight:600;display:block;margin-bottom:6px;letter-spacing:.01em}
+.dl-l p{margin:0;font-size:13px;color:var(--muted);line-height:1.75}
+.dl-r{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dl-meta{font:500 11px var(--mono);color:var(--muted);letter-spacing:.02em}
+
+/* ========== footer ========== */
+footer{padding:34px 0 46px;border-top:1px solid var(--line);background:#f1eee6}
+.foot{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--muted);align-items:center;line-height:1.7}
+.foot-l{display:flex;align-items:center;gap:10px}
+.foot a{color:var(--ink2);text-decoration:none;border-bottom:1px solid var(--line2);transition:color .2s, border-color .2s}
+.foot a:hover{color:var(--green-d);border-color:var(--green)}
+
+code{font-family:var(--mono);font-size:.88em;background:rgba(23,32,27,.055);border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--ink2);white-space:nowrap}
+
+/* ========== reveal ========== */
+.reveal{opacity:0;translate:0 16px;transition:opacity .85s ease, translate .85s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;translate:0 0}
+
+/* ========== responsive ========== */
+@media (max-width: 1000px){
+  .hero-grid{grid-template-columns:1fr;gap:44px}
+  .hero-card{max-width:460px}
+  .demo-shell{grid-template-columns:1fr}
+  .console{position:static}
+  .plat-grid{grid-template-columns:1fr 1fr}
+  .steps{grid-template-columns:1fr 1fr;border-top:0;gap:14px}
+  .step{padding:20px 0 0!important;border-left:0!important;border-top:1px solid var(--line);padding-left:0!important;margin:0}
+  .step::before{display:none}
+  .safe-grid{grid-template-columns:1fr;gap:30px}
+  .safe-left{position:static}
+  .band-grid{grid-template-columns:1fr 1fr;gap:28px 20px}
+}
+@media (max-width: 680px){
+  .wrap{width:calc(100% - 36px)}
+  .nav-links{display:none}
+  .brand-en{display:none}
+  .hero{padding:50px 0 66px}
+  .hero-meta{gap:24px;margin-top:34px}
+  .hero-meta dt{font-size:23px}
+  .section{padding:68px 0}
+  .plat-grid{grid-template-columns:1fr}
+  .start-grid{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr}
+  .f-grid,.rec-grid{grid-template-columns:1fr}
+  .mock-form{max-height:446px;padding:6px 16px 14px}
+  .form-head{padding:13px 16px 11px}
+  .form-foot{padding:10px 16px;flex-direction:column;align-items:flex-start;gap:9px}
+  .form-btns{align-self:flex-end}
+  .c-body{height:350px;max-height:350px;padding:12px 13px 14px;font-size:11.5px}
+  .c-foot{flex-wrap:wrap}
+  .c-foot > span{text-align:left}
+  .band{padding:44px 0}
+  .safe-left h2{font-size:28px}
+  .foot{flex-direction:column;align-items:flex-start;gap:8px}
+  .dl{padding:20px}
+  .sec-head h2 .en{display:block;margin:6px 0 0;font-size:.62em}
+}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+  .reveal{opacity:1;translate:0 0}
+}
+</style>
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top" aria-label="网申填报助手 首页">
+      <span class="brand-mark">填</span>
+      <span>网申填报助手</span>
+      <span class="brand-en">ApplyFill</span>
+    </a>
+    <nav class="nav-links" aria-label="页面导航">
+      <a href="#demo">现场演示</a>
+      <a href="#platforms">适配版图</a>
+      <a href="#how">怎么工作</a>
+      <a href="#safety">安全边界</a>
+      <a href="#start">上手</a>
+    </nav>
+    <a class="btn btn-sm btn-dark" href="#download">下载分享包</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ================= HERO ================= -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot"></span>Vibe-coded · 本地运行 · 开源</p>
+        <h1>把网申里反复填的 <em>60</em> 项，<br>交给只看页面的小助手。</h1>
+        <p class="lead">它打开你已登录的浏览器，读懂页面上的每个字段，对照你的简历一项项填好——<strong>只填，不提交</strong>。Moka、北森 hotjob、飞书招聘、Element Plus 分模块……遇到没见过的表单，先问规则，再问 AI，最后问你。示例人物「林小满」及全部经历均为虚构，仅作演示。</p>
+        <div class="hero-cta">
+          <a class="btn btn-dark" href="#demo">看它现场填一份 <span class="arr">↓</span></a>
+          <a class="btn btn-ghost" href="#download">下载分享包</a>
+        </div>
+        <dl class="hero-meta">
+          <div><dt>6 类</dt><dd>招聘页面适配</dd></div>
+          <div><dt>4,100+</dt><dd>行通用填写引擎</dd></div>
+          <div><dt>0 次</dt><dd>自动提交 / 投递</dd></div>
+        </dl>
+      </div>
+
+      <aside class="hero-card reveal" aria-label="简历完整度示意">
+        <div class="hc-top"><span>简历完整度</span><span class="hc-badge">实测数据</span></div>
+        <div class="ring-wrap">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="ring-bg" cx="60" cy="60" r="52"></circle>
+            <circle class="ring-fg" id="ringFg" cx="60" cy="60" r="52"></circle>
+          </svg>
+          <div class="ring-num"><span id="ringNum">24</span><i>%</i></div>
+        </div>
+        <p class="hc-cap">一份字段很密的校招老表单：填写前 <b>24%</b>，规则 + AI + 一次人工确认后 <b>89%</b>。剩下的照片和附件，本来就该你自己传。</p>
+        <ul class="hc-list">
+          <li><span>页面字段</span><b>78</b></li>
+          <li><span>规则直接命中</span><b>53 项</b></li>
+          <li><span>AI 判定</span><b>9 项</b></li>
+          <li><span>人工确认</span><b>5 项</b></li>
+        </ul>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= 01 DEMO ================= -->
+  <section class="section" id="demo">
+    <div class="wrap">
+      <header class="sec-head reveal">
+        <span class="sec-no">01 / LIVE DEMO</span>
+        <h2>现场填一份。<span class="en">watch it fill</span></h2>
+        <p>下面是一份纯前端模拟：虚构候选人「林小满」的校招网申页。左边是页面，右边是脚本在终端里真正会说的话——注意看它什么时候停下来问人。</p>
+      </header>
+
+      <div class="demo-shell reveal">
+        <!-- mock browser -->
+        <div class="browser" aria-label="模拟网申页面">
+          <div class="browser-bar">
+            <span class="b-dot"></span><span class="b-dot"></span><span class="b-dot"></span>
+            <div class="b-url">campus.example.com/apply/2027 · 星辰科技校园招聘</div>
+            <span class="b-tag">模拟页面</span>
+          </div>
+          <div class="form-head">
+            <div>
+              <strong>星辰科技 · 2027 秋季校园招聘</strong>
+              <span class="form-sub">产品运营（校招）· 示例公司、示例职位</span>
+            </div>
+            <div class="mini-prog">
+              <span>完整度 <b id="pctText">24%</b></span>
+              <div class="bar"><i id="pctBar"></i></div>
+            </div>
+          </div>
+          <div class="mock-form" id="mockForm"><!-- generated by JS --></div>
+          <div class="form-foot">
+            <span class="agree"><i></i>本人已阅读并同意《隐私政策》（示例）</span>
+            <span class="form-btns">
+              <b class="btn-mock btn-save" id="mockSave">保存草稿</b>
+              <b class="btn-mock btn-submit">提交申请<em>脚本永不点这里</em></b>
+            </span>
+          </div>
+        </div>
+
+        <!-- console -->
+        <aside class="console" aria-label="运行日志">
+          <div class="c-bar">
+            <span class="c-title">辅助窗口 · 运行日志</span>
+            <span class="c-live"><i></i>本地</span>
+          </div>
+          <div class="c-body" id="logBody" aria-live="polite"></div>
+          <div class="c-foot">
+            <button class="c-btn" id="replayBtn" type="button">↻ 重新演示</button>
+            <span>纯前端动画模拟 · 人物与数据均为虚构</span>
+          </div>
+        </aside>
+      </div>
+
+      <p class="demo-note reveal">真实脚本运行在你的终端里，操作的是真实页面与真实简历；这里只是把过程放慢、美化，方便一眼看懂它做了什么，以及哪些事它坚决不做。</p>
+    </div>
+  </section>
+
+  <!-- ================= BAND ================= -->
+  <section class="band" aria-label="数字速览">
+    <div class="wrap">
+      <div class="band-grid">
+        <div><b>6 <em>类</em></b><span>已适配的招聘页面类型<br>Moka / 北森 / 飞书 / Element Plus / 百度 / 通用整页</span></div>
+        <div><b>53–78</b><span>单页写入字段数（实测区间）<br>不含留给人工确认的字段</span></div>
+        <div><b>24% <em>→</em> 89%</b><span>简历完整度提升<br>字段很密的校招老表单实测</span></div>
+        <div><b>0 <em>次</em></b><span>自动提交 / 投递<br>最后一步永远由你亲手点</span></div>
+      </div>
+      <p class="band-note">注：数字来自开发者的真实使用记录；本页展示的人物、学校、公司与经历全部为虚构示例，不对应任何真实个人。</p>
+    </div>
+  </section>
+
+  <!-- ================= 02 PLATFORMS ================= -->
+  <section class="section" id="platforms">
+    <div class="wrap">
+      <header class="sec-head reveal">
+        <span class="sec-no">02 / PLAYBOOK</span>
+        <h2>招聘网站，各有各的脾气。<span class="en">every form is different</span></h2>
+        <p>同样是「填简历」，每家的控件实现都不一样。专用引擎负责最顺手的站点，通用引擎负责把常见控件一网打尽；换网站只改一个网址，不用改代码。</p>
+      </header>
+
+      <div class="plat-grid">
+        <article class="plat reveal">
+          <div class="plat-top"><span class="plat-no">01</span><span class="plat-tag tag-ded">专用引擎</span></div>
+          <h3>Moka 招聘官网</h3>
+          <p>最顺的一类。多段实习与项目会自动点「＋ 添加」逐条建记录，按公司名、项目名对齐；已有的记录不重复、不覆盖，联想下拉与日期区间逐个点选并回读确认。</p>
+          <ul class="chips"><li>多段添加</li><li>记录对齐</li><li>联想下拉</li><li>日期区间</li></ul>
+        </article>
+
+        <article class="plat reveal">
+          <div class="plat-top"><span class="plat-no">02</span><span class="plat-tag tag-unv">通用引擎 · Ant v3</span></div>
+          <h3>北森 hotjob（如 TCL）</h3>
+          <p>Ant Design v3 的老式整页表单：下拉的 input 是隐藏的、月份面板写着中文「六月」、学校要点弹窗搜索选择。已逐项适配，并能识别分区标题与必填红星。</p>
+          <ul class="chips"><li>Ant v3 下拉</li><li>中文月份面板</li><li>学校选择弹窗</li><li>省市级联</li></ul>
+        </article>
+
+        <article class="plat reveal">
+          <div class="plat-top"><span class="plat-no">03</span><span class="plat-tag tag-unv">通用引擎 · 自绘控件</span></div>
+          <h3>飞书招聘 atsx（如小米）</h3>
+          <p>自绘的月份区间面板、嵌套很深的「添加」按钮，还有「页面已有一条记录」时的对齐问题。全部按公司与项目名自动配对，只补缺的那条。</p>
+          <ul class="chips"><li>月份区间</li><li>已有不覆盖</li><li>内层按钮</li><li>描述防回滚</li></ul>
+        </article>
+
+        <article class="plat reveal">
+          <div class="plat-top"><span class="plat-no">04</span><span class="plat-tag tag-mix">分模块引擎</span></div>
+          <h3>Element Plus 分模块（如 OPPO）</h3>
+          <p>每个模块是独立编辑态：要逐个进入、填写、保存、退回列表。哪一块没通过校验，就停在哪一块并把缺失项列给你，不强行往下走。</p>
+          <ul class="chips"><li>逐模块保存</li><li>动态字段</li><li>失败留在编辑态</li><li>校验提示</li></ul>
+        </article>
+
+        <article class="plat reveal">
+          <div class="plat-top"><span class="plat-no">05</span><span class="plat-tag tag-ded">专用引擎</span></div>
+          <h3>百度招聘</h3>
+          <p>百度校招的字段体系单独兜底，与通用引擎互为补充：页面结构不同、字段叫法不同，就为它单写一套对齐规则。</p>
+          <ul class="chips"><li>百度校招</li><li>专用识别</li><li>旧信息更新</li></ul>
+        </article>
+
+        <article class="plat reveal">
+          <div class="plat-top"><span class="plat-no">06</span><span class="plat-tag tag-ded">通用引擎</span></div>
+          <h3>任意整页表单</h3>
+          <p>原生 HTML、Element、Ant 都可以交给通用引擎：扫描 → 规则 → AI → 人工，四级接力。没见过的字段不必先改代码，先让它试着读懂。</p>
+          <ul class="chips"><li>原生表单</li><li>Element Plus</li><li>Ant Design</li><li>任意站点</li></ul>
+        </article>
+      </div>
+
+      <p class="plat-note reveal">还有更多站点在陆续适配；页面大改版后可能暂时失灵，需要按新结构更新规则。</p>
+    </div>
+  </section>
+
+  <!-- ================= 03 HOW ================= -->
+  <section class="section" id="how">
+    <div class="wrap">
+      <header class="sec-head reveal">
+        <span class="sec-no">03 / HOW IT THINKS</span>
+        <h2>它不是更聪明的脚本，<br>而是更诚实的流程。<span class="en">rules, AI, and you</span></h2>
+        <p>一条字段进来，最多经过四次判断。越靠前越确定，越靠后越谨慎；拿不准的，宁可停下来问人，也不瞎填。</p>
+      </header>
+
+      <div class="steps">
+        <div class="step reveal">
+          <span class="step-no">STEP 01</span>
+          <h3>规则先行</h3>
+          <p>认识的字段名直接映射到简历字段；下拉、日期、省市级联、学校弹窗由引擎代劳，填完回读校验。</p>
+          <span class="ex">「移动电话」→ 基本信息.手机号</span>
+        </div>
+        <div class="step reveal">
+          <span class="step-no">STEP 02</span>
+          <h3>再问 AI</h3>
+          <p>规则不认识的字段，交给 AI 判断「填什么 / 跳过」。它只给结论，不编造简历里没有的经历；可一键关闭。</p>
+          <span class="ex">「是否接受调剂」→ 需要本人决定</span>
+        </div>
+        <div class="step reveal">
+          <span class="step-no">STEP 03</span>
+          <h3>最后问你</h3>
+          <p>仍然拿不准的必填项，在终端里逐个问：回车跳过、输入即填、输入 <code>?</code> 看可选项。你的回答会立刻写回页面。</p>
+          <span class="ex">› 紧急联系人　（回车跳过）</span>
+        </div>
+        <div class="step reveal">
+          <span class="step-no">STEP 04</span>
+          <h3>只保存草稿</h3>
+          <p>自动点「保存草稿」，截图留档（只保留最新 3 张）；「提交 / 投递」永远留给你核对后亲手点。</p>
+          <span class="ex">已保存草稿 · 未提交</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 04 SAFETY ================= -->
+  <section class="section" id="safety">
+    <div class="wrap safe-grid">
+      <div class="safe-left reveal">
+        <span class="sec-no">04 / BOUNDARIES</span>
+        <h2>它不做什么，<br>和它会做什么一样重要。</h2>
+        <p>网申里有大量属于你本人的敏感信息，也有一旦点下去就收不回的动作。这个工具的每一条边界，都是围着这两件事划的。</p>
+        <p class="safe-quote">「自动化的边界感，比自动化本身更重要。」</p>
+      </div>
+
+      <div>
+        <ul class="rules">
+          <li class="reveal"><span class="rn">01</span><div><h3>只填不提交</h3><p>只点「保存草稿」，提交 / 投递永远留给你核对后亲手点。没有草稿概念的站点，也只停在待你确认这一步。</p></div></li>
+          <li class="reveal"><span class="rn">02</span><div><h3>五个永不</h3><p>密码、验证码、身份证号、内推码、图形验证——不填、不猜、不绕过。遇到验证码与登录，脚本会停下来等你。</p></div></li>
+          <li class="reveal"><span class="rn">03</span><div><h3>AI 可关，范围透明</h3><p>开启 AI 判定时，只把「网页字段 + 你的简历」发送到你配置的模型接口（默认 DeepSeek 兼容接口），只用来决定字段该怎么填；关掉后规则与人工确认照常工作。</p></div></li>
+          <li class="reveal"><span class="rn">04</span><div><h3>数据留本机</h3><p>简历、配置、浏览器登录态都只存在你自己的项目文件夹里（<code>浏览器数据/</code>）。公开仓库只放示例配置，示例人物全部虚构。</p></div></li>
+          <li class="reveal"><span class="rn">05</span><div><h3>轻量痕迹</h3><p>截图只保留最新 3 张，方便你回看填了什么；不生成任何文字报告文件。</p></div></li>
+          <li class="reveal"><span class="rn">06</span><div><h3>不编造</h3><p>身高、体重、紧急联系人、期望年薪……简历里没有依据的字段一律不瞎填，留给人工确认或在页面上留空提示你。</p></div></li>
+        </ul>
+
+        <div class="honest reveal">
+          <b>IT ALSO CANNOT</b>
+          它也还做不到：需要你先在本机浏览器里登录；不同网站字段千奇百怪，没有 100% 通吃；页面大改版后规则可能暂时失灵；证件照、简历附件仍需你手动上传。所以它永远把最后一步交给你。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 05 START ================= -->
+  <section class="section" id="start">
+    <div class="wrap">
+      <header class="sec-head reveal">
+        <span class="sec-no">05 / GET STARTED</span>
+        <h2>三步，把重复劳动交出去。<span class="en">three steps</span></h2>
+        <p>不用会编程：会改记事本里的文字、会双击文件就够了。剩下的，交给终端里的黑色窗口。</p>
+      </header>
+
+      <div class="start-grid">
+        <div class="scard reveal">
+          <span class="n">STEP 01</span>
+          <h3>填两份示例文件</h3>
+          <p>照着 <code>config.example.json</code> 与 <code>resume.example.json</code>，把自己的真实信息与经历写进 <code>config.json</code>、<code>resume.json</code>（人物「林小满」纯属虚构）。</p>
+        </div>
+        <div class="scard reveal">
+          <span class="n">STEP 02</span>
+          <h3>双击运行，登录</h3>
+          <p>双击 <code>一键运行.bat</code>，在弹出的浏览器里登录招聘网站、翻到填写页，再回到黑色窗口按一下回车。</p>
+        </div>
+        <div class="scard reveal">
+          <span class="n">STEP 03</span>
+          <h3>回答缺项，亲手提交</h3>
+          <p>黑窗口里逐项回答脚本与 AI 拿不准的字段；脚本自动保存草稿、截图。你在页面上核对后，自己点提交。</p>
+        </div>
+      </div>
+
+      <div class="dl reveal" id="download">
+        <div class="dl-l">
+          <b>下载分享包</b>
+          <p>含核心脚本、示例配置与简历、图文新手教程、一键安装与一键运行脚本、本地演示页。不包含任何真实个人信息；首次运行请先双击「一键安装.bat」。</p>
+        </div>
+        <div class="dl-r">
+          <span class="dl-meta">ZIP · 约 125 KB</span>
+          <a class="btn btn-dark" href="download/applyfill-share.zip" download="网申填报助手_分享包.zip">下载 .zip <span class="arr">↓</span></a>
+          <a class="btn btn-ghost" href="#demo">再看一遍演示</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div class="foot-l">
+      <span class="brand-mark" aria-hidden="true">填</span>
+      <span>网申填报助手 · 本地运行的校招网申填写助手</span>
+    </div>
+    <span>示例人物、学校、公司与经历均为虚构 · 只填不提交 · 数据留本机 · <a href="#top">回到顶部 ↑</a></span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var reduced = false;
+  try { reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+
+  /* ---------- keep share code on the download link (published link needs it) ---------- */
+  var dlLink = document.querySelector('a[href^="download/"]');
+  if (dlLink && location.search && dlLink.getAttribute("href").indexOf("?") < 0) {
+    dlLink.setAttribute("href", dlLink.getAttribute("href") + location.search);
+  }
+
+  /* ---------- nav state ---------- */
+  var nav = document.getElementById("nav");
+  function onScroll(){ if (nav) nav.classList.toggle("scrolled", (window.scrollY || 0) > 8); }
+  window.addEventListener("scroll", onScroll, {passive:true});
+  onScroll();
+
+  /* ---------- reveal ---------- */
+  var reveals = Array.prototype.slice.call(document.querySelectorAll(".reveal"));
+  if (reduced || !("IntersectionObserver" in window)) {
+    reveals.forEach(function(el){ el.classList.add("in"); });
+  } else {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+      });
+    }, {threshold: 0.1, rootMargin: "0px 0px -36px 0px"});
+    reveals.forEach(function(el){ io.observe(el); });
+  }
+
+  /* ---------- hero ring ---------- */
+  var ringFg = document.getElementById("ringFg");
+  var ringNum = document.getElementById("ringNum");
+  var CIRC = 2 * Math.PI * 52;
+  if (ringFg) {
+    ringFg.style.strokeDasharray = CIRC + " " + CIRC;
+    ringFg.style.strokeDashoffset = String(CIRC * (1 - 0.24));
+  }
+  function animateRing(){
+    if (!ringFg || !ringNum) return;
+    if (reduced) {
+      ringFg.style.strokeDashoffset = String(CIRC * (1 - 0.89));
+      ringNum.textContent = "89";
+      return;
+    }
+    requestAnimationFrame(function(){
+      ringFg.style.strokeDashoffset = String(CIRC * (1 - 0.89));
+    });
+    var t0 = null, dur = 1750, from = 0.24, to = 0.89;
+    function tick(now){
+      if (t0 === null) t0 = now;
+      var p = Math.min(1, (now - t0) / dur);
+      var e = 1 - Math.pow(1 - p, 3);
+      ringNum.textContent = String(Math.round((from + (to - from) * e) * 100));
+      if (p < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+  setTimeout(animateRing, 420);
+
+  /* =========================================================
+     DEMO — all people, schools, companies and numbers below
+     are fictional examples for illustration only.
+     ========================================================= */
+  var FIELDS = [
+    // 个人基本信息
+    {g:"basic", id:"name",   label:"姓名",         kind:"text",   req:1, by:"rule",   value:"林小满"},
+    {g:"basic", id:"gender", label:"性别",         kind:"select", req:1, by:"rule",   value:"女"},
+    {g:"basic", id:"birth",  label:"出生日期",     kind:"date",   req:1, by:"rule",   value:"2003.08"},
+    {g:"basic", id:"phone",  label:"手机号",       kind:"text",   req:1, by:"rule",   value:"138 0000 0000"},
+    {g:"basic", id:"email",  label:"电子邮箱",     kind:"text",   req:1, by:"rule",   value:"lin.xm@example.com"},
+    {g:"basic", id:"party",  label:"政治面貌",     kind:"select", req:1, by:"rule",   value:"共青团员"},
+    {g:"basic", id:"school", label:"毕业院校",     kind:"picker", req:1, by:"rule",   value:"江南理工大学"},
+    {g:"basic", id:"major",  label:"专业",         kind:"text",   req:1, by:"rule",   value:"市场营销"},
+    {g:"basic", id:"edu",    label:"学历",         kind:"select", req:1, by:"rule",   value:"本科"},
+    {g:"basic", id:"deg",    label:"学位",         kind:"select", req:1, by:"rule",   value:"学士"},
+    {g:"basic", id:"height", label:"身高 cm",      kind:"text",   req:1, by:"manual", value:"163"},
+    {g:"basic", id:"weight", label:"体重 kg",      kind:"text",   req:1, by:"manual", value:"52"},
+    // 求职意向
+    {g:"intent", id:"city",   label:"期望工作城市",   kind:"select", req:1, by:"rule",   value:"杭州"},
+    {g:"intent", id:"job",    label:"期望岗位",       kind:"select", req:1, by:"ai",     value:"产品运营"},
+    {g:"intent", id:"ind",    label:"期望行业",       kind:"select", req:0, by:"ai",     value:"互联网"},
+    {g:"intent", id:"source", label:"招聘信息来源",   kind:"select", req:1, by:"ai",     value:"招聘官网 / 官方公众号"},
+    {g:"intent", id:"adjust", label:"是否接受调剂",   kind:"select", req:1, by:"manual", value:"否"},
+    {g:"intent", id:"abroad", label:"是否接受海外派遣", kind:"select", req:1, by:"manual", value:"否"},
+    {g:"intent", id:"salary", label:"期望年薪",       kind:"select", req:1, by:"manual", value:"面议"},
+    {g:"intent", id:"emerg",  label:"紧急联系人",     kind:"text",   req:1, by:"manual", value:"", ph:"请输入"},
+    // 实习经历 · 第 1 条
+    {g:"intern", rec:1, id:"co1", label:"公司名称", kind:"text", req:1, by:"rule", value:"青禾科技"},
+    {g:"intern", rec:1, id:"ti1", label:"职位名称", kind:"text", req:1, by:"rule", value:"产品运营实习"},
+    {g:"intern", rec:1, id:"dt1", label:"起止时间", kind:"date", req:1, by:"rule", value:"2025.06 – 2025.09"},
+    {g:"intern", rec:1, id:"ds1", label:"工作描述", kind:"text", req:0, by:"rule", wide:1, value:"用户调研与竞品分析，输出 3 份需求文档"},
+    // 实习经历 · 第 2 条
+    {g:"intern", rec:2, id:"co2", label:"公司名称", kind:"text", req:1, by:"rule", value:"白鹭传媒"},
+    {g:"intern", rec:2, id:"ti2", label:"职位名称", kind:"text", req:1, by:"rule", value:"新媒体运营"},
+    {g:"intern", rec:2, id:"dt2", label:"起止时间", kind:"date", req:1, by:"rule", value:"2024.12 – 2025.02"},
+    {g:"intern", rec:2, id:"ds2", label:"工作描述", kind:"text", req:0, by:"rule", wide:1, value:"公众号选题与数据复盘，单篇阅读 2w+"}
+  ];
+  var MAP = {};
+  FIELDS.forEach(function(f){ MAP[f.id] = f; });
+
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function phOf(f){
+    if (f.ph) return f.ph;
+    if (f.kind === "date") return "请选择日期";
+    if (f.kind === "picker") return "请选择学校";
+    if (f.kind === "text") return "请输入";
+    return "请选择";
+  }
+  function ctrlDoneHTML(f){
+    return '<span class="v">' + esc(f.value) + '</span>'
+      + (f.kind === "select" ? '<i class="chev"></i>' : f.kind === "date" ? '<i class="cal"></i>' : '');
+  }
+  function fieldHTML(f){
+    return '<div class="f' + (f.wide ? ' wide' : '') + '" data-id="' + f.id + '" data-kind="' + f.kind + '">'
+      + '<div class="f-label"><span>' + esc(f.label) + '</span>' + (f.req ? '<i class="star">*</i>' : '') + '</div>'
+      + '<div class="f-ctrl"><span class="f-ph">' + esc(phOf(f)) + '</span></div>'
+      + '</div>';
+  }
+  function grp(title, sub, fields){
+    return '<section class="fg"><h4 class="fg-t"><b>' + esc(title) + '</b>'
+      + (sub ? '<span class="fg-s">' + esc(sub) + '</span>' : '') + '</h4>'
+      + '<div class="f-grid">' + fields.map(fieldHTML).join('') + '</div></section>';
+  }
+
+  var mockForm = document.getElementById("mockForm");
+  (function renderForm(){
+    var basic = FIELDS.filter(function(f){ return f.g === "basic"; });
+    var intent = FIELDS.filter(function(f){ return f.g === "intent"; });
+    var intern = FIELDS.filter(function(f){ return f.g === "intern"; });
+    var html = grp("个人基本信息", "带 * 为必填", basic);
+    html += grp("求职意向", "", intent);
+    html += '<section class="fg"><h4 class="fg-t"><b>实习经历</b><span class="fg-s">按简历逐条添加</span></h4>';
+    [1, 2].forEach(function(n){
+      var fs = intern.filter(function(f){ return f.rec === n; });
+      html += '<div class="rec' + (n === 2 ? ' pending' : '') + '" data-rec="' + n + '">'
+        + '<div class="rec-h"><span>0' + n + '</span><b>实习经历</b></div>'
+        + '<div class="rec-grid">' + fs.map(fieldHTML).join('') + '</div></div>';
+    });
+    html += '<button type="button" class="addbtn" id="mockAdd" tabindex="-1"><span>＋</span>添加新的实习经历</button></section>';
+    mockForm.innerHTML = html;
+  })();
+
+  var logBody = document.getElementById("logBody");
+  var pctText = document.getElementById("pctText");
+  var pctBar = document.getElementById("pctBar");
+  var mockSave = document.getElementById("mockSave");
+  var replayBtn = document.getElementById("replayBtn");
+
+  var TAG = {sys:"系统", rule:"规则", ai:"AI", human:"人工", save:"保存", ok:"完成", ask:"人工"};
+  var sec = 0;
+  var runToken = 0;
+
+  function sleep(ms){ return new Promise(function(res){ setTimeout(res, ms); }); }
+  function nextClock(){
+    var s = Math.min(59, sec);
+    sec += 1;
+    return "10:24:" + (s < 10 ? "0" + s : String(s));
+  }
+  function scrollLog(){ logBody.scrollTop = logBody.scrollHeight; }
+  function log(type, html){
+    var d = document.createElement("div");
+    d.className = "log-line t-" + type;
+    d.innerHTML = '<span class="t">' + nextClock() + '</span>'
+      + '<span class="tag">' + TAG[type] + '</span>'
+      + '<span class="msg">' + html + '</span>';
+    logBody.appendChild(d);
+    scrollLog();
+    while (logBody.children.length > 80) logBody.removeChild(logBody.firstChild);
+  }
+  function setPct(v){
+    pctText.textContent = v + "%";
+    pctBar.style.width = v + "%";
+  }
+  function resetDemo(){
+    sec = 0;
+    logBody.innerHTML = "";
+    setPct(24);
+    Array.prototype.forEach.call(mockForm.querySelectorAll(".f"), function(el){
+      var f = MAP[el.getAttribute("data-id")];
+      el.classList.remove("done", "filling", "skip", "pop", "flash-ai", "by-rule", "by-ai", "by-manual");
+      var ctrl = el.querySelector(".f-ctrl");
+      if (f && ctrl) ctrl.innerHTML = '<span class="f-ph">' + esc(phOf(f)) + '</span>';
+    });
+    Array.prototype.forEach.call(mockForm.querySelectorAll(".rec"), function(r){
+      if (r.getAttribute("data-rec") === "2") { r.classList.add("pending"); r.classList.remove("enter"); }
+    });
+    var add = document.getElementById("mockAdd");
+    if (add) add.classList.remove("clicked");
+    if (mockSave) mockSave.classList.remove("clicked");
+    mockForm.scrollTop = 0;
+  }
+  function ensureVisible(el){
+    var box = mockForm;
+    if (!el || !box) return;
+    var top = el.offsetTop, h = el.offsetHeight;
+    if (top < box.scrollTop + 56 || top + h > box.scrollTop + box.clientHeight - 64) {
+      var target = Math.max(0, top - 92);
+      if (box.scrollTo) box.scrollTo({top: target, behavior: reduced ? "auto" : "smooth"});
+      else box.scrollTop = target;
+    }
+  }
+  async function fillField(id, token, by){
+    var f = MAP[id];
+    var el = mockForm.querySelector('.f[data-id="' + id + '"]');
+    if (!f || !el) return;
+    var mode = by || f.by || "rule";
+    el.classList.add("filling");
+    await sleep(reduced ? 0 : 150);
+    if (token !== runToken) return;
+    var ctrl = el.querySelector(".f-ctrl");
+    el.classList.remove("filling");
+    el.classList.add("done", "by-" + mode);
+    if (ctrl) ctrl.innerHTML = ctrlDoneHTML(f);
+    el.classList.add("pop");
+    setTimeout(function(){ el.classList.remove("pop"); }, 380);
+    ensureVisible(el);
+    await sleep(reduced ? 0 : 70);
+  }
+  function skipField(id, token){
+    var el = mockForm.querySelector('.f[data-id="' + id + '"]');
+    if (!el || token !== runToken) return;
+    el.classList.add("done", "skip", "by-manual");
+    var ctrl = el.querySelector(".f-ctrl");
+    if (ctrl) ctrl.innerHTML = '<span class="f-skip">留给你手动补</span>';
+    ensureVisible(el);
+  }
+  async function askLine(q, a, token){
+    var d = document.createElement("div");
+    d.className = "log-line t-ask";
+    d.innerHTML = '<span class="t">' + nextClock() + '</span>'
+      + '<span class="tag">人工</span>'
+      + '<span class="msg"><span class="q">' + esc(q) + '</span> <span class="ans"></span></span>';
+    logBody.appendChild(d);
+    scrollLog();
+    var ans = d.querySelector(".ans");
+    await sleep(reduced ? 0 : 230);
+    if (token !== runToken) return;
+    if (a === null) {
+      ans.textContent = "（回车跳过，留给你手动补）";
+      ans.classList.add("dim");
+      await sleep(reduced ? 0 : 520);
+      return;
+    }
+    for (var i = 0; i < a.length; i++) {
+      if (token !== runToken) return;
+      ans.textContent += a.charAt(i);
+      await sleep(reduced ? 0 : 56);
+    }
+    await sleep(reduced ? 0 : 130);
+  }
+
+  function renderFinal(){
+    resetDemo();
+    log("sys", "打开招聘页面 · 识别到 <b>6</b> 个分区 / <b>78</b> 个字段");
+    log("rule", "规则引擎：个人基本信息、求职意向、实习经历按简历逐项填写");
+    log("rule", "学校弹窗：输入「江南理工」→ 选择「江南理工大学」");
+    log("rule", "日期面板：「2003 年 · 八月」→ 确定；月份区间：2025.06 – 2025.09");
+    FIELDS.forEach(function(f){
+      var el = mockForm.querySelector('.f[data-id="' + f.id + '"]');
+      if (!el || !f.value) return;
+      el.classList.add("done", "by-" + (f.by || "rule"));
+      var ctrl = el.querySelector(".f-ctrl");
+      if (ctrl) ctrl.innerHTML = ctrlDoneHTML(f);
+    });
+    var rec2 = mockForm.querySelector('.rec[data-rec="2"]');
+    if (rec2) rec2.classList.remove("pending");
+    var em = mockForm.querySelector('.f[data-id="emerg"]');
+    if (em) {
+      em.classList.add("done", "skip", "by-manual");
+      var ctrl = em.querySelector(".f-ctrl");
+      if (ctrl) ctrl.innerHTML = '<span class="f-skip">留给你手动补</span>';
+    }
+    log("rule", "实习经历 2 条：自动点击「＋ 添加」补齐第 2 条，已有记录不覆盖");
+    log("ai", "AI 判定（可关闭）：期望岗位 → 产品运营 · 期望行业 → 互联网 · 招聘信息来源 → 招聘官网 / 官方公众号");
+    log("human", "人工确认（黑色窗口）：身高 163 · 体重 52 · 期望年薪 面议 · 接受调剂 否 · 海外派遣 否");
+    log("human", "紧急联系人：回车跳过，留给你手动补");
+    log("save", "点击「保存草稿」——<b>不点提交 / 投递</b>");
+    setPct(89);
+    log("ok", "完成 ✓ 完整度 24% → 89% · 截图已保存（只保留最新 3 张）");
+    var save = document.getElementById("mockSave");
+    if (save) save.classList.add("clicked");
+  }
+
+  async function runDemo(){
+    var token = ++runToken;
+    resetDemo();
+    if (reduced) { renderFinal(); return; }
+
+    await sleep(520); if (token !== runToken) return;
+    log("sys", "打开招聘页面 · 识别到 <b>6</b> 个分区 / <b>78</b> 个字段");
+    await sleep(640); if (token !== runToken) return;
+    log("rule", "规则引擎启动：字段名 → 简历字段，命中 <b>53</b> 项");
+    await sleep(380); if (token !== runToken) return;
+
+    /* ---- 个人基本信息（规则） ---- */
+    var basicRule = ["name", "gender", "birth", "phone", "email", "party", "school", "major", "edu", "deg"];
+    for (var i = 0; i < basicRule.length; i++) {
+      var id = basicRule[i];
+      if (id === "birth") {
+        log("rule", "日期面板：切到「2003 年 · 八月」→ 点选 → 确定");
+        await sleep(240); if (token !== runToken) return;
+      }
+      if (id === "school") {
+        log("rule", "学校弹窗：输入「江南理工」→ 点选「江南理工大学」→ 选择");
+        await sleep(260); if (token !== runToken) return;
+      }
+      await fillField(id, token, "rule");
+      if (token !== runToken) return;
+      await sleep(40);
+    }
+    setPct(46);
+    log("ok", "个人基本信息 ✓ 完整度 24% → 46%");
+    await sleep(560); if (token !== runToken) return;
+
+    /* ---- 求职意向 · 规则部分 ---- */
+    log("rule", "省市级联：期望工作城市 → 浙江省 / 杭州市");
+    await sleep(230); if (token !== runToken) return;
+    await fillField("city", token, "rule");
+    if (token !== runToken) return;
+    await sleep(160); if (token !== runToken) return;
+
+    /* ---- 实习经历（规则 + 自动添加） ---- */
+    log("rule", "实习经历：按简历逐条填写，已有记录保持不动");
+    await sleep(260); if (token !== runToken) return;
+    var rec1 = ["co1", "ti1", "dt1", "ds1"];
+    for (var j = 0; j < rec1.length; j++) {
+      await fillField(rec1[j], token, "rule");
+      if (token !== runToken) return;
+      if (rec1[j] === "dt1") {
+        log("rule", "月份区间面板：2025.06 – 2025.09");
+        await sleep(200); if (token !== runToken) return;
+      }
+    }
+    await sleep(200); if (token !== runToken) return;
+    var addBtn = document.getElementById("mockAdd");
+    if (addBtn) addBtn.classList.add("clicked");
+    log("rule", "检测到简历有 2 条实习 → 点击「＋ 添加」新建第 2 条");
+    await sleep(430); if (token !== runToken) return;
+    var rec2el = mockForm.querySelector('.rec[data-rec="2"]');
+    if (rec2el) { rec2el.classList.remove("pending"); rec2el.classList.add("enter"); }
+    if (addBtn) addBtn.classList.remove("clicked");
+    await sleep(520); if (token !== runToken) return;
+    var rec2ids = ["co2", "ti2", "dt2", "ds2"];
+    for (var k = 0; k < rec2ids.length; k++) {
+      await fillField(rec2ids[k], token, "rule");
+      if (token !== runToken) return;
+    }
+    setPct(70);
+    log("ok", "实习经历 2 条 ✓ 完整度 46% → 70%");
+    await sleep(540); if (token !== runToken) return;
+
+    /* ---- AI 判定 ---- */
+    log("ai", "AI 判定 9 项（可关闭）：找出规则不认识的字段");
+    await sleep(280); if (token !== runToken) return;
+    var aiIds = ["job", "ind", "source"];
+    for (var m = 0; m < aiIds.length; m++) {
+      var ael = mockForm.querySelector('.f[data-id="' + aiIds[m] + '"]');
+      if (ael) {
+        ael.classList.add("flash-ai");
+        setTimeout(function(node){ return function(){ node.classList.remove("flash-ai"); }; }(ael), 560);
+      }
+      await fillField(aiIds[m], token, "ai");
+      if (token !== runToken) return;
+    }
+    log("ai", "「期望岗位」→ 产品运营　「期望行业」→ 互联网　「招聘信息来源」→ 招聘官网 / 官方公众号");
+    setPct(78);
+    await sleep(260); if (token !== runToken) return;
+    log("ai", "其余 6 项没有依据 → 不编造，交给你决定");
+    await sleep(560); if (token !== runToken) return;
+
+    /* ---- 人工确认 ---- */
+    log("human", "人工确认（黑色窗口）：回车跳过 · 输入即填 · 输入 ? 看选项");
+    await sleep(420); if (token !== runToken) return;
+
+    await askLine("身高 (cm)", "163", token); if (token !== runToken) return;
+    await fillField("height", token, "manual"); if (token !== runToken) return;
+    await askLine("体重 (kg)", "52", token); if (token !== runToken) return;
+    await fillField("weight", token, "manual"); if (token !== runToken) return;
+    await askLine("期望年薪", "面议", token); if (token !== runToken) return;
+    await fillField("salary", token, "manual"); if (token !== runToken) return;
+    await askLine("是否接受调剂", "否", token); if (token !== runToken) return;
+    await fillField("adjust", token, "manual"); if (token !== runToken) return;
+    await askLine("是否接受海外派遣", "否", token); if (token !== runToken) return;
+    await fillField("abroad", token, "manual"); if (token !== runToken) return;
+    await askLine("紧急联系人", null, token); if (token !== runToken) return;
+    skipField("emerg", token);
+
+    setPct(85);
+    log("ok", "人工确认完成 ✓ 完整度 78% → 85%（1 项留空待你补）");
+    await sleep(620); if (token !== runToken) return;
+
+    /* ---- 保存草稿 ---- */
+    if (mockSave) mockSave.classList.add("clicked");
+    log("save", "点击「保存草稿」——<b>不点提交 / 投递</b>");
+    await sleep(540); if (token !== runToken) return;
+    setPct(89);
+    log("ok", "完成 ✓ 完整度 85% → 89% · 截图已保存（只保留最新 3 张）");
+    setTimeout(function(){
+      var b = document.getElementById("mockSave");
+      if (b) b.classList.remove("clicked");
+    }, 900);
+  }
+
+  /* ---- start / replay ---- */
+  var started = false;
+  function startDemo(){
+    if (started) return;
+    started = true;
+    runDemo();
+  }
+  if (replayBtn) {
+    replayBtn.addEventListener("click", function(){
+      started = true;
+      if (reduced) { renderFinal(); } else { runDemo(); }
+    });
+  }
+  if (reduced) {
+    started = true;
+    renderFinal();
+  } else if ("IntersectionObserver" in window) {
+    var dio = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (en.isIntersecting) { dio.disconnect(); startDemo(); }
+      });
+    }, {threshold: 0.12});
+    dio.observe(document.querySelector(".demo-shell"));
+  } else {
+    startDemo();
+  }
+})();
+</script>
+</body>
+</html>
