@@ -11,6 +11,7 @@
 - **数据都在本机**：简历、配置、浏览器登录态只存在你自己的文件夹里
 
 > - 在线展示页（纯前端模拟演示，示例人物均为虚构）：<https://applyfill-showcase.app.workbuddy.host/?sharecode=VSLVGW3H4H>
+> - 调研与 PRD 展示页：<https://applyfill-research.app.workbuddy.host/?sharecode=MYDDLCOC33>；全文见 [`docs/`](docs/)
 > - GitHub 仓库：<https://github.com/Wenlo566/apply-fill-assistant>（点击绿色 `Code → Download ZIP`，或直接下载 [main.zip](https://github.com/Wenlo566/apply-fill-assistant/archive/refs/heads/main.zip)）
 
 ---
