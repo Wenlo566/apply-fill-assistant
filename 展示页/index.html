@@ -339,7 +339,7 @@ code{font-family:var(--mono);font-size:.88em;background:rgba(23,32,27,.055);bord
       <a href="#safety">安全边界</a>
       <a href="#start">上手</a>
     </nav>
-    <a class="btn btn-sm btn-dark" href="#download">下载分享包</a>
+    <a class="btn btn-sm btn-dark" href="#download">获取分享包</a>
   </div>
 </header>
 
@@ -354,7 +354,7 @@ code{font-family:var(--mono);font-size:.88em;background:rgba(23,32,27,.055);bord
         <p class="lead">它打开你已登录的浏览器，读懂页面上的每个字段，对照你的简历一项项填好——<strong>只填，不提交</strong>。Moka、北森 hotjob、飞书招聘、Element Plus 分模块……遇到没见过的表单，先问规则，再问 AI，最后问你。示例人物「林小满」及全部经历均为虚构，仅作演示。</p>
         <div class="hero-cta">
           <a class="btn btn-dark" href="#demo">看它现场填一份 <span class="arr">↓</span></a>
-          <a class="btn btn-ghost" href="#download">下载分享包</a>
+          <a class="btn btn-ghost" href="#download">获取分享包</a>
         </div>
         <dl class="hero-meta">
           <div><dt>6 类</dt><dd>招聘页面适配</dd></div>
@@ -603,13 +603,13 @@ code{font-family:var(--mono);font-size:.88em;background:rgba(23,32,27,.055);bord
 
       <div class="dl reveal" id="download">
         <div class="dl-l">
-          <b>下载分享包</b>
-          <p>含核心脚本、示例配置与简历、图文新手教程、一键安装与一键运行脚本、本地演示页。不包含任何真实个人信息；首次运行请先双击「一键安装.bat」。</p>
+          <b>去 GitHub 获取分享包</b>
+          <p>源码已开源在 GitHub：核心脚本、示例配置与简历、图文新手教程、一键安装与一键运行脚本、本地演示页。不包含任何真实个人信息；进入仓库点绿色 <code>Code → Download ZIP</code> 即可下载，或直接点右侧按钮。</p>
         </div>
         <div class="dl-r">
-          <span class="dl-meta">ZIP · 约 125 KB</span>
-          <a class="btn btn-dark" href="download/applyfill-share.zip" download="网申填报助手_分享包.zip">下载 .zip <span class="arr">↓</span></a>
-          <a class="btn btn-ghost" href="#demo">再看一遍演示</a>
+          <span class="dl-meta">GitHub · 公开仓库 · MIT 协议 · 约 125 KB</span>
+          <a class="btn btn-dark" href="https://github.com/Wenlo566/apply-fill-assistant" target="_blank" rel="noopener">在 GitHub 查看 / 下载 <span class="arr">↗</span></a>
+          <a class="btn btn-ghost" href="https://github.com/Wenlo566/apply-fill-assistant/archive/refs/heads/main.zip" target="_blank" rel="noopener">直接下载 .zip <span class="arr">↓</span></a>
         </div>
       </div>
     </div>
@@ -623,7 +623,7 @@ code{font-family:var(--mono);font-size:.88em;background:rgba(23,32,27,.055);bord
       <span class="brand-mark" aria-hidden="true">填</span>
       <span>网申填报助手 · 本地运行的校招网申填写助手</span>
     </div>
-    <span>示例人物、学校、公司与经历均为虚构 · 只填不提交 · 数据留本机 · <a href="#top">回到顶部 ↑</a></span>
+    <span>示例人物、学校、公司与经历均为虚构 · 只填不提交 · 数据留本机 · <a href="https://github.com/Wenlo566/apply-fill-assistant" target="_blank" rel="noopener">GitHub 仓库 ↗</a> · <a href="#top">回到顶部 ↑</a></span>
   </div>
 </footer>
 
@@ -632,12 +632,6 @@ code{font-family:var(--mono);font-size:.88em;background:rgba(23,32,27,.055);bord
   "use strict";
   var reduced = false;
   try { reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
-
-  /* ---------- keep share code on the download link (published link needs it) ---------- */
-  var dlLink = document.querySelector('a[href^="download/"]');
-  if (dlLink && location.search && dlLink.getAttribute("href").indexOf("?") < 0) {
-    dlLink.setAttribute("href", dlLink.getAttribute("href") + location.search);
-  }
 
   /* ---------- nav state ---------- */
   var nav = document.getElementById("nav");
